@@ -165,7 +165,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
       <div class="f"><label for="cMission">這次想讓孩子知道的事</label><textarea id="cMission" placeholder="例如：晚上九點要上床睡覺"></textarea></div>
     </div>
     <div class="grp">
-      <div class="f"><label for="cKind">造型</label><select id="cKind"><option value="mochi">小黑麻糬</option><option value="monster">毛毛大眼怪</option><option value="round">圓圓的</option></select></div>
+      <div class="f"><label for="cKind">造型</label><select id="cKind"><option value="mochi">小黑麻糬</option><option value="monster">毛毛大眼怪</option><option value="poop">大便先生</option><option value="round">圓圓的</option></select></div>
       <div class="f"><label for="cColor">顏色</label><input id="cColor" type="color"></div>
     </div>
     <div class="grp">
@@ -282,7 +282,19 @@ function round(col){return `<rect width="200" height="200" fill="#e8eef7"/>
 <circle cx="80" cy="120" r="6.5" fill="#141414"/><circle cx="124" cy="120" r="6.5" fill="#141414"/>
 <rect class="lid" x="60" y="104" width="80" height="28" fill="${col}" style="transform-origin:100px 118px"/>
 <g class="mouth" style="transform-origin:100px 150px"><path d="M86 146 Q100 162 114 146 Q100 152 86 146Z" fill="#5a1e14"/></g>`}
-const face=c=>`<svg viewBox="0 0 200 200" aria-hidden="true">${({mochi,monster,round}[c.kind]||round)(okCol(c.color))}</svg>`;
+function poop(col){return `<rect width="200" height="200" fill="#fbefe3"/>
+<ellipse cx="100" cy="176" rx="74" ry="28" fill="${col}"/>
+<ellipse cx="100" cy="136" rx="58" ry="26" fill="${col}"/>
+<ellipse cx="100" cy="100" rx="40" ry="22" fill="${col}"/>
+<path d="M98 80 Q124 72 110 50 Q108 66 90 72Z" fill="${col}"/>
+<path d="M70 124 Q86 114 104 116" stroke="#fff" stroke-opacity=".25" stroke-width="6" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="134" r="13" fill="#fff"/><circle cx="120" cy="134" r="13" fill="#fff"/>
+<circle cx="82" cy="136" r="7" fill="#141414"/><circle cx="122" cy="136" r="7" fill="#141414"/>
+<circle cx="85" cy="132" r="2.6" fill="#fff"/><circle cx="125" cy="132" r="2.6" fill="#fff"/>
+<rect class="lid" x="62" y="119" width="76" height="30" fill="${col}" style="transform-origin:100px 134px"/>
+<ellipse cx="62" cy="158" rx="9" ry="6" fill="#ff8fa8" opacity=".6"/><ellipse cx="138" cy="158" rx="9" ry="6" fill="#ff8fa8" opacity=".6"/>
+<g class="mouth" style="transform-origin:100px 166px"><path d="M84 160 Q100 178 116 160 Q100 168 84 160Z" fill="#4a1e10"/></g>`}
+const face=c=>`<svg viewBox="0 0 200 200" aria-hidden="true">${({mochi,monster,round,poop}[c.kind]||round)(okCol(c.color))}</svg>`;
 
 /* ---------- 畫面 ---------- */
 function drawList(){
@@ -604,11 +616,13 @@ async function applyRemote(){
     for(const rc of d.characters){
       if(!rc||!rc.id||!rc.name)continue;
       const fields={name:String(rc.name),persona:String(rc.persona||''),mission:String(rc.mission||'')};
-      if(['mochi','monster','round'].includes(rc.kind))fields.kind=rc.kind;
+      if(['mochi','monster','round','poop'].includes(rc.kind))fields.kind=rc.kind;
       if(/^#[0-9a-f]{6}$/i.test(rc.color||''))fields.color=rc.color;
       const c=S.chars.find(x=>x.id===rc.id);
       if(c)Object.assign(c,fields);
-      else S.chars.push({id:String(rc.id),kind:'round',color:'#4c8fe0',engine:'device',sys:'',az:'zh-TW-HsiaoChenNeural',pitch:1.2,rate:1,...fields});
+      else S.chars.push({id:String(rc.id),kind:'round',color:'#4c8fe0',engine:'device',sys:'',
+        az:/^[A-Za-z]{2,3}-[A-Za-z]{2,4}-[A-Za-z0-9]+$/.test(rc.az||'')?rc.az:'zh-TW-HsiaoChenNeural',
+        pitch:Math.min(2,Math.max(.3,+rc.pitch||1.2)),rate:Math.min(1.5,Math.max(.6,+rc.rate||1)),...fields});
     }
     if(d.kid){
       if(d.kid.name)S.kid=String(d.kid.name);
