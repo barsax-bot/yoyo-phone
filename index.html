@@ -509,11 +509,21 @@ function hang(){
 
 /* ---------- 對講機按鈕 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,holding=false,acc='',curFinal='',curInterim='',sendT=null;
+let rec=null,holding=false,acc='',curFinal='',curInterim='',sendT=null,lastErr='',gotStart=false;
 function newRec(){
   const r=new SR();r.lang='zh-TW';r.interimResults=true;r.continuous=true;
   r.onresult=ev=>{let f='',it='';for(let i=0;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)f+=x[0].transcript;else it+=x[0].transcript}curFinal=f;curInterim=it;$('heard').textContent=(acc+f+it)||'我在聽…'};
-  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){$('heard').textContent='請允許麥克風和語音辨識（設定 → Safari）';holding=false;$('ptt').classList.remove('on')}};
+  r.onstart=()=>{gotStart=true;if(holding)$('heard').textContent='我在聽…（麥克風已開啟）'};
+  r.onerror=ev=>{
+    lastErr=ev.error||'unknown';
+    const msg={'not-allowed':'麥克風或語音辨識沒有被允許。請到「設定 → Safari → 麥克風」選允許，並確認「設定 → 一般 → 鍵盤 → 啟用聽寫」是開的',
+      'service-not-allowed':'語音辨識服務不能用。請確認「設定 → 一般 → 鍵盤 → 啟用聽寫」是開的，也可以試試改用 Safari 打開',
+      'audio-capture':'抓不到麥克風，可能被其他 App 占用（例如正在通話或錄音）',
+      'network':'語音辨識要連網路，請確認網路正常',
+      'no-speech':'沒有聽到聲音，按住後等「我在聽」出現再開始說'}[lastErr];
+    $('heard').textContent=(msg||'語音辨識出錯')+'（代碼：'+lastErr+'）';
+    if(lastErr==='not-allowed'||lastErr==='service-not-allowed'||lastErr==='audio-capture'){holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話'}
+  };
   r.onend=()=>{
     acc+=curFinal+curInterim;curFinal='';curInterim='';
     if(holding){try{rec=newRec();rec.start()}catch(e){rec=null}return}
@@ -524,7 +534,8 @@ function newRec(){
 function finish(){
   clearTimeout(sendT);
   const t=acc.trim();acc='';
-  if(t)kidSays(t);else if(inCall)$('heard').textContent='沒聽到，再按住說一次';
+  if(t)kidSays(t);
+  else if(inCall&&!lastErr)$('heard').textContent=gotStart?'沒聽到，按住後等「我在聽」出現再說，說完再放開':'麥克風沒有啟動（可能按太快，或這個開啟方式不支援，試試用 Safari 打開）';
 }
 function pttDown(e){
   e.preventDefault();
@@ -532,9 +543,9 @@ function pttDown(e){
   if(e.pointerId!==undefined&&e.pointerType!=='touch'){try{$('ptt').setPointerCapture(e.pointerId)}catch(x){}}
   holding=true;epoch++;hush();unlock();
   $('ptt').classList.add('on');$('pttL').textContent='放開換他說';$('heard').textContent='我在聽…';
-  if(!SR){$('heard').textContent='這個瀏覽器不能語音辨識，請用打字';$('kb').classList.add('show');return}
-  acc='';curFinal='';curInterim='';
-  try{rec=newRec();rec.start()}catch(x){rec=null}
+  if(!SR){$('heard').textContent='這個開啟方式不支援語音辨識（可能是從主畫面圖示開的）。請改用 Safari 打開，或先用打字';$('kb').classList.add('show');return}
+  acc='';curFinal='';curInterim='';lastErr='';gotStart=false;
+  try{rec=newRec();rec.start()}catch(x){rec=null;lastErr='start';$('heard').textContent='語音辨識無法啟動：'+(x&&x.message||x)}
 }
 function pttUp(){
   if(!holding)return;
