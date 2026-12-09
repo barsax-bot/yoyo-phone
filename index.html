@@ -375,11 +375,12 @@ function unlock(){
   if(!voiceUnlocked){try{voiceEl.src=silent;const p=voiceEl.play();if(p)p.then(()=>{voiceUnlocked=true}).catch(()=>{})}catch(e){}}
 }
 function talking(on){$('big').classList.toggle('talk',on)}
-function hush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{voiceEl.pause()}catch(e){}talking(false)}
+function hush(){try{if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.resume()}}catch(e){}try{voiceEl.pause()}catch(e){}talking(false)}
 function zhVoice(){const vs=allVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))}
 function pickVoice(c){const vs=allVoices();return (c.sys&&vs.find(v=>v.voiceURI===c.sys))||zhVoice()}
 async function speak(text,my){
   const c=C();hush();
+  const gap=600-(Date.now()-lastMicEnd);if(gap>0)await new Promise(r=>setTimeout(r,gap));
   if(c.engine==='azure'&&conn.url){
     try{
       const r=await api('/tts',{method:'POST',body:JSON.stringify({text,voice:c.az,pitch:(c.pitch-1)*50,rate:(c.rate-1)*100})});
@@ -395,10 +396,34 @@ async function speak(text,my){
     }catch(e){/* 失敗就改用手機聲音 */}
   }
   if(!window.speechSynthesis)return;
+  // iPhone：cancel 之後馬上 speak 常常會被吃掉，所以先等一下，再 resume
+  await new Promise(r=>setTimeout(r,180));
   if(my!==undefined&&my!==epoch)return;
-  const u=new SpeechSynthesisUtterance(text),v=pickVoice(c);
-  if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.pitch=+c.pitch;u.rate=+c.rate;
-  return new Promise(r=>{u.onstart=()=>talking(true);u.onend=u.onerror=()=>{talking(false);r()};speechSynthesis.speak(u)});
+  for(let attempt=0;attempt<2;attempt++){
+    const ok=await sayOnce(text,c);
+    if(ok)return;
+    if(my!==undefined&&my!==epoch)return;
+    try{speechSynthesis.cancel()}catch(e){}
+    await new Promise(r=>setTimeout(r,300));
+  }
+  $('heard').textContent='聲音沒有出來，按「再說一次」試試，或確認手機沒有開靜音';
+}
+function sayOnce(text,c){
+  return new Promise(res=>{
+    let started=false,done=false;
+    const fin=ok=>{if(done)return;done=true;talking(false);res(ok)};
+    try{
+      const u=new SpeechSynthesisUtterance(text),v=pickVoice(c);
+      if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.pitch=+c.pitch;u.rate=+c.rate;u.volume=1;
+      u.onstart=()=>{started=true;talking(true)};
+      u.onend=()=>fin(true);
+      u.onerror=ev=>fin(ev&&(ev.error==='interrupted'||ev.error==='canceled'));
+      try{speechSynthesis.resume()}catch(e){}
+      speechSynthesis.speak(u);
+      // 2.5 秒內沒開始念，就當作卡住，讓外面重試
+      setTimeout(()=>{if(!started)fin(false)},2500);
+    }catch(e){fin(false)}
+  });
 }
 
 /* ---------- AI ---------- */
@@ -464,7 +489,8 @@ async function reply(){
     $('cap').textContent='喂？訊號不太好，再說一次好嗎？';
   }
 }
-function kidSays(text){text=text.trim();if(!text||!inCall)return;$('heard').textContent='你說：'+text;hist.push({who:'kid',text});reply()}
+let lastMicEnd=0;
+function kidSays(text){text=text.trim();if(!text||!inCall)return;lastMicEnd=Date.now();$('heard').textContent='你說：'+text;hist.push({who:'kid',text});reply()}
 
 async function summarize(c,talk){
   if(demo())return;
@@ -523,7 +549,7 @@ function hang(){
 
 /* ---------- 對講機按鈕 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,holding=false,acc='',curFinal='',curInterim='',sendT=null,lastErr='',gotStart=false;
+let rec=null,holding=false,acc='',curFinal='',curInterim='',sendT=null,lastErr='',gotStart=false,intentAbort=false;
 function newRec(){
   const r=new SR();r.lang='zh-TW';r.interimResults=true;r.continuous=true;
   r.onresult=ev=>{let f='',it='';for(let i=0;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)f+=x[0].transcript;else it+=x[0].transcript}curFinal=f;curInterim=it;$('heard').textContent=(acc+f+it)||'我在聽…'};
@@ -534,7 +560,9 @@ function newRec(){
       'service-not-allowed':'語音辨識服務不能用。請確認「設定 → 一般 → 鍵盤 → 啟用聽寫」是開的，也可以試試改用 Safari 打開',
       'audio-capture':'抓不到麥克風，可能被其他 App 占用（例如正在通話或錄音）',
       'network':'語音辨識要連網路，請確認網路正常',
-      'no-speech':'沒有聽到聲音，按住後等「我在聽」出現再開始說'}[lastErr];
+      'no-speech':'沒有聽到聲音，按住後等「我在聽」出現再開始說',
+      'aborted':'收音被中斷了，請再按住說一次'}[lastErr];
+    if(lastErr==='aborted'&&(intentAbort||holding)){lastErr='';return}
     $('heard').textContent=(msg||'語音辨識出錯')+'（代碼：'+lastErr+'）';
     if(lastErr==='not-allowed'||lastErr==='service-not-allowed'||lastErr==='audio-capture'){holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話'}
   };
@@ -555,20 +583,20 @@ function pttDown(e){
   e.preventDefault();
   if(!inCall||connecting||holding)return;
   if(e.pointerId!==undefined&&e.pointerType!=='touch'){try{$('ptt').setPointerCapture(e.pointerId)}catch(x){}}
-  holding=true;epoch++;hush();unlock();
+  holding=true;epoch++;hush();
   $('ptt').classList.add('on');$('pttL').textContent='放開換他說';$('heard').textContent='我在聽…';
   if(!SR){$('heard').textContent='這個開啟方式不支援語音辨識（可能是從主畫面圖示開的）。請改用 Safari 打開，或先用打字';$('kb').classList.add('show');return}
-  acc='';curFinal='';curInterim='';lastErr='';gotStart=false;
+  acc='';curFinal='';curInterim='';lastErr='';gotStart=false;intentAbort=false;
   try{rec=newRec();rec.start()}catch(x){rec=null;lastErr='start';$('heard').textContent='語音辨識無法啟動：'+(x&&x.message||x)}
 }
 function pttUp(){
   if(!holding)return;
   holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話';
   if(!SR)return;
-  if(rec){try{rec.stop()}catch(x){}sendT=setTimeout(()=>{if(rec){try{rec.abort()}catch(x){}rec=null;acc+=curFinal+curInterim;curFinal='';curInterim='';finish()}},2500)}
+  if(rec){try{rec.stop()}catch(x){}sendT=setTimeout(()=>{if(rec){intentAbort=true;try{rec.abort()}catch(x){}rec=null;acc+=curFinal+curInterim;curFinal='';curInterim='';finish()}},2500)}
   else finish();
 }
-function pttCancel(){holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話';clearTimeout(sendT);if(rec){try{rec.abort()}catch(x){}rec=null}acc='';}
+function pttCancel(){intentAbort=true;holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話';clearTimeout(sendT);if(rec){try{rec.abort()}catch(x){}rec=null}acc='';}
 // iPhone 用 touch 事件（Safari 只把它算成「使用者操作」，才能啟動語音辨識），滑鼠用 pointer 事件
 $('ptt').addEventListener('touchstart',pttDown,{passive:false});
 $('ptt').addEventListener('touchend',e=>{e.preventDefault();pttUp()},{passive:false});
