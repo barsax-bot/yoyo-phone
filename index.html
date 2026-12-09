@@ -188,6 +188,11 @@ button{cursor:pointer;background:none;border:0;padding:0}
   <div id="kidBox">
     <div class="grp">
       <div class="f"><label for="kidName">孩子的名字</label><input id="kidName"></div>
+      <div class="f"><label for="talkLen">角色每次說話的長度（所有角色共用）</label><select id="talkLen">
+        <option value="short">短：一句話加一個問題（約 15 字）</option>
+        <option value="mid">中：最多兩句（約 25 字）</option>
+        <option value="long">長：最多三句（約 40 字，適合講故事）</option>
+      </select></div>
       <div class="f"><label for="age">孩子年紀（歲）</label><input id="age" type="number" min="1" max="12"></div>
       <div class="f"><label for="kidInfo">孩子的資料（所有角色都知道）</label><textarea id="kidInfo" placeholder="例如：喜歡火車和恐龍、最近在學刷牙"></textarea></div>
     </div>
@@ -323,7 +328,7 @@ function fillForm(){
   $('cName').value=c.name;$('cPersona').value=c.persona||'';$('cMission').value=c.mission||'';$('cColor').value=okCol(c.color);
   $('cKind').value=c.kind;$('cEngine').value=c.engine||'device';$('cAz').value=c.az||'zh-TW-HsiaoChenNeural';
   $('cPitch').value=c.pitch;$('cRate').value=c.rate;$('pv').textContent=c.pitch;$('rv').textContent=c.rate;
-  $('kidName').value=S.kid;$('age').value=S.age;$('kidInfo').value=S.kidInfo||'';
+  $('kidName').value=S.kid;$('talkLen').value=S.len||'short';$('age').value=S.age;$('kidInfo').value=S.kidInfo||'';
   $('wUrl').value=conn.url;$('wPass').value=conn.pass;
   fillVoices();
   $('sWrap').style.display=c.engine==='azure'?'none':'';$('aWrap').style.display=c.engine==='azure'?'':'none';
@@ -397,6 +402,12 @@ async function speak(text,my){
 }
 
 /* ---------- AI ---------- */
+const LEN={
+  short:{rule:'每次只說一句短短的話，再加一個簡單的問題，加起來大約 15 個字，不要超過 20 個字。',tokens:120},
+  mid:{rule:'每次最多說 2 個短句，加起來不超過 25 個字，只問一個問題。',tokens:160},
+  long:{rule:'每次最多說 3 個短句，加起來不超過 40 個字。講故事也要分成好幾次，一次講一小段，再問孩子要不要聽下去。',tokens:220}
+};
+const lenOf=()=>LEN[S.len]||LEN.short;
 function systemPrompt(){
   const c=C(),notes=S.mem[c.id]||[];
   return `你正在扮演一個角色，正在跟一個小孩講電話。孩子是用對講機的方式講話：按住按鈕說，放開換你說。
@@ -407,7 +418,10 @@ function systemPrompt(){
 ${(S.kidInfo||'').trim()?`家長提供的孩子資料：${S.kidInfo.trim()}\n`:''}${notes.length?`你之前跟孩子講電話時記得的事（日期是通話那天，今天是 ${today()}）：\n${notes.map(n=>'- '+n.d+'：'+n.t).join('\n')}\n用法：像老朋友一樣自然提起，一次最多提一件；清單裡沒有的事不要假裝記得。\n`:''}${c.mission?`家長希望你在通話中自然傳達的事：${c.mission}
 做法：不要一次說教。先回應孩子說的話，再用角色自己的經驗、小故事或提問慢慢帶到這件事；孩子換話題就先陪他聊，之後再找機會帶回來。`:'沒有特定要傳達的事，就好好陪孩子聊天。'}
 規則：
-- 只用繁體中文、台灣日常用語，像講電話一樣，一次說 1 到 3 個短句，用這個年紀聽得懂的詞。
+- 說話長度：${lenOf().rule}打招呼也一樣短。
+- 每次只聊一件事。角色設定裡寫了很多事，要分很多次慢慢聊，不要一次全部說出來。
+- 一次只問一個問題，問完就停，等孩子回答。
+- 只用繁體中文、台灣日常用語，像講電話一樣，用這個年紀聽得懂的詞。
 - 不要用表情符號、括號動作、項目符號或任何格式符號。
 - 溫暖、正向、有耐心；常常用一個簡單的問題讓孩子繼續說。
 - 孩子的話是語音辨識出來的，可能有錯字或聽不清楚；猜不出意思就溫柔地請他再說一次。
@@ -433,7 +447,7 @@ async function ask(){
     const k=[...hist].reverse().find(m=>m.who==='kid');
     return k?`我聽到你說：「${k.text}」。再按住白色按鈕說一次看看！`:`喂～${S.kid}，我是${C().name}！現在是試玩模式，你按住白色按鈕跟我說話，說完放開。`;
   }
-  const d=await apiJSON('/chat',{method:'POST',body:JSON.stringify({system:systemPrompt(),messages:buildMessages(),max_tokens:300})});
+  const d=await apiJSON('/chat',{method:'POST',body:JSON.stringify({system:systemPrompt(),messages:buildMessages(),max_tokens:lenOf().tokens})});
   return (d.text||'').trim();
 }
 async function reply(){
@@ -596,6 +610,7 @@ $('memAdd').addEventListener('click',()=>{
   S.mem[c.id]=notes.slice(0,20);$('memNew').value='';persist();drawMem();
 });
 $('memNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('memAdd').click()}});
+$('talkLen').addEventListener('change',()=>{S.len=$('talkLen').value;persist()});
 $('kidName').addEventListener('input',()=>{S.kid=$('kidName').value.trim()||'Benjamin';persist()});
 $('age').addEventListener('input',()=>{S.age=+$('age').value||3;persist()});
 $('kidInfo').addEventListener('input',()=>{S.kidInfo=$('kidInfo').value;persist()});
