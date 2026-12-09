@@ -193,8 +193,9 @@ button{cursor:pointer;background:none;border:0;padding:0}
     </div>
   </div>
   <div id="memBox">
-    <div class="grp"><div class="f"><label id="memTitle">這個角色記得的事</label><div id="memList"></div></div></div>
-    <p class="cap2">掛電話後會自動整理成重點，每個角色最多 20 條，角色之間不互通。對話全文不保存。</p>
+    <div class="grp"><div class="f"><label id="memTitle">這個角色記得的事</label><div id="memList"></div></div>
+      <div class="sayrow"><input id="memNew" placeholder="自己加一條，例如：答應下次要煮咖哩給他吃"><button id="memAdd">新增</button></div></div>
+    <p class="cap2">掛電話後會自動整理成重點，也可以自己新增。每個角色最多 20 條，角色之間不互通。對話全文不保存。</p>
     <div class="btnrow"><button class="pill red" id="delChar">刪除這個角色</button></div>
   </div>
 </section>
@@ -565,6 +566,13 @@ function bind(id,key,num){$(id).addEventListener('input',()=>{const c=C();c[key]
 bind('cName','name');bind('cPersona','persona');bind('cMission','mission');bind('cColor','color');bind('cKind','kind');
 bind('cEngine','engine');bind('cSys','sys');bind('cAz','az');bind('cPitch','pitch',1);bind('cRate','rate',1);
 $('cSys').addEventListener('change',()=>$('test').click());$('cAz').addEventListener('change',()=>$('test').click());
+$('memAdd').addEventListener('click',()=>{
+  const t=$('memNew').value.trim();if(!t)return;
+  const c=C(),notes=(S.mem[c.id]||[]).slice();
+  notes.unshift({d:today(),t:t.slice(0,60)});
+  S.mem[c.id]=notes.slice(0,20);$('memNew').value='';persist();drawMem();
+});
+$('memNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('memAdd').click()}});
 $('kidName').addEventListener('input',()=>{S.kid=$('kidName').value.trim()||'Benjamin';persist()});
 $('age').addEventListener('input',()=>{S.age=+$('age').value||3;persist()});
 $('kidInfo').addEventListener('input',()=>{S.kidInfo=$('kidInfo').value;persist()});
@@ -585,8 +593,40 @@ $('delChar').addEventListener('click',()=>{const b=$('delChar');if(S.chars.lengt
   delete S.mem[cur];S.chars=S.chars.filter(c=>c.id!==cur);cur=S.chars[0].id;persist();b.dataset.sure='';b.textContent='刪除這個角色';
   if(inCall)hang();closeSheet()});
 
-drawList();
-if(conn.url&&conn.pass)pullState();
+/* ---------- 從 GitHub 上的 characters.json 自動更新角色 ---------- */
+async function applyRemote(){
+  try{
+    const r=await fetch('characters.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;
+    const d=await r.json();
+    const v=+d.version||0;
+    if(!v||v<=(S.charsVersion||0)||!Array.isArray(d.characters))return;
+    for(const rc of d.characters){
+      if(!rc||!rc.id||!rc.name)continue;
+      const fields={name:String(rc.name),persona:String(rc.persona||''),mission:String(rc.mission||'')};
+      if(['mochi','monster','round'].includes(rc.kind))fields.kind=rc.kind;
+      if(/^#[0-9a-f]{6}$/i.test(rc.color||''))fields.color=rc.color;
+      const c=S.chars.find(x=>x.id===rc.id);
+      if(c)Object.assign(c,fields);
+      else S.chars.push({id:String(rc.id),kind:'round',color:'#4c8fe0',engine:'device',sys:'',az:'zh-TW-HsiaoChenNeural',pitch:1.2,rate:1,...fields});
+    }
+    if(d.kid){
+      if(d.kid.name)S.kid=String(d.kid.name);
+      if(+d.kid.age)S.age=+d.kid.age;
+      if(typeof d.kid.info==='string'&&d.kid.info.trim())S.kidInfo=d.kid.info;
+    }
+    S.charsVersion=v;
+    if(!S.chars.some(c=>c.id===cur))cur=S.chars[0].id;
+    persist();
+    if(!$('sheet').classList.contains('show'))drawList();
+  }catch(e){}
+}
+async function boot(){
+  drawList();
+  if(conn.url&&conn.pass)await pullState();
+  await applyRemote();
+}
+boot();
 }
 </script>
 </body>
