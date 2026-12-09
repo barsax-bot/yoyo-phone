@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>宥宥的電話</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="宥宥的電話">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--sub:light-dark(#8a8a8e,#8d8d93);--sep:light-dark(#e3e3e6,#2c2c2e);--blue:#0a84ff;--green:#30d158;--red:#ff3b30;--sheet:light-dark(#f2f2f7,#1c1c1e);--field:light-dark(#fff,#2c2c2e)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:light-dark(#e9e9ee,#111);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.phone{position:relative;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
+@media(min-width:600px){.phone{min-height:860px;margin:24px auto;border-radius:44px;box-shadow:0 0 0 10px #1a1a1a,0 20px 60px #0005}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 聯絡人 */
+.home{padding:calc(14px + env(safe-area-inset-top)) 18px 40px}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.bar button{color:var(--blue);font-size:17px;min-height:44px;padding:0 4px}
+.home h1{font-size:34px;font-weight:700;margin:4px 0 10px}
+.list{border-top:1px solid var(--sep)}
+.item{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--sep);min-height:72px}
+.item .call{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-height:56px}
+.av{width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none}
+.av svg,.big svg{width:100%;height:100%;display:block}
+.item b{display:block;font-weight:600}
+.item small{color:var(--sub);font-size:14px}
+.info{width:44px;height:44px;color:var(--blue);display:grid;place-items:center}
+.tip{color:var(--sub);font-size:13px;margin-top:16px;line-height:1.5}
+.warn{background:#ff9f0a22;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0;display:none}
+.warn.show{display:block}
+
+/* 通話 */
+.callv{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;color:#fff;padding:calc(48px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 20%,var(--cc,#444) 0%,#111 75%);-webkit-user-select:none;user-select:none}
+.callv.show{display:flex;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.cname{font-size:32px;font-weight:400;margin:0;text-align:center}
+.cstat{font-size:17px;color:#ffffffb0;min-height:24px;font-variant-numeric:tabular-nums}
+.big{width:min(190px,48vw);aspect-ratio:1;border-radius:50%;overflow:hidden;margin:20px 0 12px;background:#ffffff1f}
+.ringing .big{animation:ring 1.4s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 #fff5}50%{box-shadow:0 0 0 18px #fff0}}
+.talk .mouth{animation:talk .2s infinite alternate}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.3)}}
+.lid{animation:blink 4.5s infinite;transform:scaleY(0)}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.cap{min-height:3em;max-width:100%;text-align:center;font-size:18px;line-height:1.45;text-wrap:balance;padding:0 6px}
+.heard{min-height:1.4em;font-size:15px;color:#ffffffa0;text-align:center;margin-top:4px}
+.kb{display:none;gap:8px;width:100%;max-width:340px;margin-top:8px}
+.kb.show{display:flex}
+.kb input{flex:1;min-height:46px;border-radius:23px;border:0;padding:0 16px;background:#ffffff26;color:#fff;font-size:16px}
+.kb input::placeholder{color:#ffffff88}
+.kb button{background:var(--green);border-radius:23px;padding:0 16px;min-height:46px;color:#fff;font-weight:600}
+.tools{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;max-width:340px}
+.k{display:grid;justify-items:center;gap:5px;font-size:12px;color:#fff}
+.k i{width:56px;height:56px;border-radius:50%;background:#ffffff2e;display:grid;place-items:center}
+.k svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.k.on i{background:#fff}.k.on svg{stroke:#111}
+.bottom{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:22px;width:100%}
+.end{width:64px;height:64px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+.end svg{width:30px;height:30px;fill:#fff;transform:rotate(135deg)}
+.ptt{width:128px;height:128px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;align-content:center;gap:4px;font-size:16px;font-weight:600;box-shadow:0 0 0 6px #ffffff40;touch-action:none;-webkit-touch-callout:none;transition:transform .1s}
+.ptt svg{width:40px;height:40px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round}
+.ptt.on{background:var(--green);color:#fff;transform:scale(1.08);box-shadow:0 0 0 14px #30d15855}
+.ptt.on svg{stroke:#fff}
+.ptt:disabled{opacity:.4}
+.spacer{width:64px;flex:none}
+
+/* 設定 */
+.shade{position:absolute;inset:0;background:#0006;display:none;z-index:5}
+.shade.show{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow:auto;background:var(--sheet);color:var(--ink);border-radius:14px 14px 0 0;padding:8px 16px calc(28px + env(safe-area-inset-bottom));z-index:6;transform:translateY(105%);transition:transform .25s}
+.sheet.show{transform:none}
+.shead{display:flex;justify-content:space-between;align-items:center;min-height:48px;position:sticky;top:-8px;background:var(--sheet);z-index:1}
+.shead b{font-weight:600}
+.shead button{color:var(--blue);min-height:44px;padding:0 4px}
+.grp{background:var(--field);border-radius:12px;padding:4px 14px;margin:14px 0 4px}
+.f{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid var(--sep)}
+.f:last-child{border-bottom:0}
+.f label{font-size:13px;color:var(--sub)}
+.f input,.f textarea,.f select{border:0;background:transparent;font-size:16px;padding:4px 0;width:100%}
+.f textarea{min-height:90px;resize:vertical;line-height:1.5}
+.f input[type=color]{height:36px;width:70px;padding:0}
+.f input[type=range]{accent-color:var(--blue)}
+.cap2{font-size:13px;color:var(--sub);margin:6px 4px 0;line-height:1.5}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pill{min-height:44px;border-radius:12px;padding:0 16px;background:var(--field);color:var(--blue)}
+.pill.red{color:var(--red)}
+.sayrow{display:flex;gap:8px;padding:8px 0}
+.sayrow input{flex:1;border:0;background:transparent;font-size:16px;min-height:40px}
+.sayrow button{background:var(--blue);color:#fff;border-radius:10px;padding:0 14px;min-height:40px}
+.pick{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.pick button{flex:none;min-height:40px;border-radius:20px;padding:0 14px;background:var(--field)}
+.pick button[aria-pressed=true]{background:var(--blue);color:#fff}
+.mem{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--sep);font-size:15px}
+.mem:last-child{border-bottom:0}
+.mem span{flex:1}.mem small{color:var(--sub);font-size:13px;flex:none}
+.mem button{width:36px;height:36px;color:var(--red);font-size:20px;flex:none}
+.memEmpty{color:var(--sub);font-size:14px;padding:4px 0}
+.status{font-size:14px;padding:6px 0;color:var(--sub)}
+.status.ok{color:#1f9d45}.status.bad{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="phone">
+
+<section class="home" id="home">
+  <div class="bar"><button id="editAll">家長設定</button><button id="addChar">新增</button></div>
+  <h1>最愛</h1>
+  <div class="warn" id="warn"></div>
+  <div class="list" id="list"></div>
+  <p class="tip">點角色就會打電話。接通後，按住白色大按鈕說話，放開就換角色說。</p>
+</section>
+
+<section class="callv" id="callv" aria-live="polite">
+  <h2 class="cname" id="cname"></h2>
+  <div class="cstat" id="cstat"></div>
+  <div class="big" id="big"></div>
+  <div class="cap" id="cap"></div>
+  <div class="heard" id="heard"></div>
+  <form class="kb" id="kb"><input id="kidText" placeholder="打字給角色" autocomplete="off"><button>送出</button></form>
+  <div class="tools">
+    <button class="k" id="kbBtn"><i><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg></i>打字</button>
+    <button class="k" id="again"><i><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></i>再說一次</button>
+    <button class="k" id="parentBtn"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i>家長插話</button>
+    <button class="k" id="setBtn"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></i>角色設定</button>
+  </div>
+  <div class="bottom">
+    <button class="end" id="hang" aria-label="掛斷"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></button>
+    <button class="ptt" id="ptt" aria-label="按住說話"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="pttL">按住說話</span></button>
+    <span class="spacer"></span>
+  </div>
+</section>
+
+<div class="shade" id="shade"></div>
+<section class="sheet" id="sheet" aria-label="設定">
+  <div class="shead"><span></span><b id="sTitle">家長設定</b><button id="done">完成</button></div>
+  <div id="sayBox">
+    <div class="grp"><div class="sayrow"><input id="parentSay" placeholder="讓角色直接說這句話"><button id="sayGo">說</button></div></div>
+    <p class="cap2">不經過 AI，角色會照你打的字念出來，之後的對話也會接著這句。</p>
+  </div>
+  <div id="connBox">
+    <div class="grp">
+      <div class="f"><label for="wUrl">中轉服務網址（Cloudflare Worker）</label><input id="wUrl" placeholder="https://yoyo-phone.你的帳號.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="wPass">通關密碼</label><input id="wPass" type="password" autocomplete="off"></div>
+      <div class="f"><div class="status" id="connStatus">還沒測試</div></div>
+    </div>
+    <div class="btnrow"><button class="pill" id="testConn">測試連線</button></div>
+  </div>
+  <div id="pickWrap"><div class="pick" id="pick"></div></div>
+  <div id="charBox">
+    <div class="grp">
+      <div class="f"><label for="cName">名字</label><input id="cName"></div>
+      <div class="f"><label for="cPersona">個性、背景和說話方式</label><textarea id="cPersona"></textarea></div>
+      <div class="f"><label for="cMission">這次想讓孩子知道的事</label><textarea id="cMission" placeholder="例如：晚上九點要上床睡覺"></textarea></div>
+    </div>
+    <div class="grp">
+      <div class="f"><label for="cKind">造型</label><select id="cKind"><option value="mochi">小黑麻糬</option><option value="monster">毛毛大眼怪</option><option value="round">圓圓的</option></select></div>
+      <div class="f"><label for="cColor">顏色</label><input id="cColor" type="color"></div>
+    </div>
+    <div class="grp">
+      <div class="f"><label for="cEngine">聲音來源</label><select id="cEngine"><option value="device">手機內建（免費）</option><option value="azure">Azure 雲端聲音</option></select></div>
+      <div class="f" id="sWrap"><label for="cSys">系統聲音</label><select id="cSys"></select></div>
+      <div class="f" id="aWrap"><label for="cAz">Azure 聲音</label><select id="cAz">
+        <option value="zh-TW-HsiaoChenNeural">曉臻（台灣女聲）</option>
+        <option value="zh-TW-HsiaoYuNeural">曉雨（台灣女聲）</option>
+        <option value="zh-TW-YunJheNeural">雲哲（台灣男聲）</option>
+        <option value="zh-CN-XiaoxiaoNeural">曉曉（大陸女聲）</option>
+        <option value="zh-CN-XiaoyiNeural">曉伊（大陸女聲，偏童趣）</option>
+        <option value="zh-CN-YunxiNeural">雲希（大陸男聲）</option>
+        <option value="zh-CN-YunyeNeural">雲野（大陸男聲，低沉）</option>
+      </select></div>
+      <div class="f"><label for="cPitch">音高 <span id="pv"></span></label><input id="cPitch" type="range" min="0.3" max="2" step="0.1"></div>
+      <div class="f"><label for="cRate">語速 <span id="rv"></span></label><input id="cRate" type="range" min="0.6" max="1.5" step="0.05"></div>
+    </div>
+    <div class="btnrow"><button class="pill" id="test">試聽聲音</button></div>
+  </div>
+  <div id="kidBox">
+    <div class="grp">
+      <div class="f"><label for="kidName">孩子的名字</label><input id="kidName"></div>
+      <div class="f"><label for="age">孩子年紀（歲）</label><input id="age" type="number" min="1" max="12"></div>
+      <div class="f"><label for="kidInfo">孩子的資料（所有角色都知道）</label><textarea id="kidInfo" placeholder="例如：喜歡火車和恐龍、最近在學刷牙"></textarea></div>
+    </div>
+  </div>
+  <div id="memBox">
+    <div class="grp"><div class="f"><label id="memTitle">這個角色記得的事</label><div id="memList"></div></div></div>
+    <p class="cap2">掛電話後會自動整理成重點，每個角色最多 20 條，角色之間不互通。對話全文不保存。</p>
+    <div class="btnrow"><button class="pill red" id="delChar">刪除這個角色</button></div>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRESETS=[
+ {id:'xh',name:'小黑',kind:'mochi',color:'#1f2a4d',persona:'深藍色、圓滾滾像麻糬的小傢伙，頭上有一片綠葉。最愛吃東西，看到水果、蔬菜、點心就會張大嘴巴「啊～嗯！」一口吃掉，吃飽了會很開心、很想睡。個性天真、好奇、愛撒嬌，說話短短的、很可愛，常常說「好好吃喔」「我還想吃」。會跟小朋友分享吃了什麼，也會教他食物的英文名字。',mission:'',engine:'device',sys:'',az:'zh-CN-XiaoyiNeural',pitch:1.6,rate:1.1},
+ {id:'dy',name:'大眼怪',kind:'monster',color:'#8e5bd1',persona:'毛茸茸的紫色怪獸，有兩顆超大的圓眼睛，晚上戴著睡帽、背著一個大布袋。小時候家裡沒有玩具，總是在旁邊羨慕別的小朋友玩。長大以後，每天晚上小朋友睡著時，他會出來把沒有收好、掉在地上的玩具吃進肚子裡，再送給沒有玩具的小朋友。他不是壞怪獸，說話慢慢的、有點害羞、很溫柔，非常珍惜每一個玩具，也很羨慕有玩具的小朋友。不要用他來嚇小朋友，而是讓小朋友覺得：玩具要好好收起來，才不會被大眼怪帶走。',mission:'睡前要把玩具收回玩具箱',engine:'device',sys:'',az:'zh-CN-YunyeNeural',pitch:0.7,rate:0.9}
+];
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let S=load('yp_state',null)||{chars:PRESETS,kid:'Benjamin',age:3,kidInfo:'',mem:{}};
+if(!Array.isArray(S.chars)||!S.chars.length)S.chars=PRESETS;
+S.mem=S.mem||{};
+let conn=load('yp_conn',{url:'',pass:''});
+let cur=S.chars[0].id,hist=[],lastReply='',inCall=false,connecting=false,timer=null,t0=0,epoch=0;
+const C=()=>S.chars.find(c=>c.id===cur)||S.chars[0];
+const okCol=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#555555';
+const today=()=>{const d=new Date();return (d.getMonth()+1)+'/'+d.getDate()};
+
+/* ---------- 連線 ---------- */
+function api(path,opt={}){
+  const base=(conn.url||'').trim().replace(/\/+$/,'');
+  if(!base)return Promise.reject(new Error('還沒設定中轉服務網址'));
+  return fetch(base+path,{...opt,headers:{'Content-Type':'application/json','X-Passcode':conn.pass||'',...(opt.headers||{})}});
+}
+async function apiJSON(path,opt){
+  const r=await api(path,opt);let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error(d.error||('錯誤 '+r.status));e.status=r.status;throw e}
+  return d;
+}
+let syncT=null,kvOK=false;
+function persist(){
+  save('yp_state',S);
+  if(!kvOK)return;
+  clearTimeout(syncT);syncT=setTimeout(()=>{api('/state',{method:'PUT',body:JSON.stringify(S)}).catch(()=>{})},1500);
+}
+async function pullState(){
+  try{
+    const d=await apiJSON('/ping');kvOK=!!d.kv;
+    if(!kvOK)return;
+    const st=await apiJSON('/state');
+    if(st&&Array.isArray(st.chars)&&st.chars.length){S={...S,...st,mem:st.mem||{}};save('yp_state',S);if(!S.chars.some(c=>c.id===cur))cur=S.chars[0].id;drawList()}
+    else persist();
+  }catch(e){}
+}
+function showWarn(){
+  const w=$('warn');
+  if(!conn.url||!conn.pass){w.textContent='目前是試玩模式：角色只會複述你說的話，用來測試「按住說話」和聲音。要真正聊天，請到「家長設定」填中轉服務網址和通關密碼。';w.classList.add('show')}
+  else w.classList.remove('show');
+}
+
+/* ---------- 角色頭像 ---------- */
+function mochi(col){return `<rect width="200" height="200" fill="#e8eef7"/>
+<path d="M28 172 Q24 100 100 96 Q176 100 172 172 Q172 200 100 200 Q28 200 28 172Z" fill="${col}"/>
+<path d="M44 152 Q48 114 92 108" stroke="#fff" stroke-opacity=".22" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M100 98 Q98 82 104 74" stroke="#3b7d3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M104 76 Q126 54 146 66 Q128 88 104 76Z" fill="#6fbf5b" stroke="#3b7d3a" stroke-width="2"/>
+<ellipse cx="74" cy="142" rx="17" ry="19" fill="#fff"/><ellipse cx="126" cy="142" rx="17" ry="19" fill="#fff"/>
+<circle cx="77" cy="145" r="11" fill="#141414"/><circle cx="129" cy="145" r="11" fill="#141414"/>
+<circle cx="81" cy="140" r="4" fill="#fff"/><circle cx="133" cy="140" r="4" fill="#fff"/>
+<rect class="lid" x="52" y="122" width="96" height="40" fill="${col}" style="transform-origin:100px 142px"/>
+<ellipse cx="52" cy="170" rx="11" ry="7" fill="#ff8fa8" opacity=".7"/><ellipse cx="148" cy="170" rx="11" ry="7" fill="#ff8fa8" opacity=".7"/>
+<g class="mouth" style="transform-origin:100px 178px"><path d="M88 174 Q100 190 112 174 Q100 180 88 174Z" fill="#e9506a"/></g>`}
+function monster(col){
+ let fur='';for(let i=0;i<=16;i++){const a=Math.PI+i*Math.PI/16;fur+=`${i?'L':'M'}${(100+70*Math.cos(a)).toFixed(1)} ${(124+74*Math.sin(a)).toFixed(1)} L${(100+80*Math.cos(a+.1)).toFixed(1)} ${(124+84*Math.sin(a+.1)).toFixed(1)} `}
+ return `<rect width="200" height="200" fill="#efe6fb"/>
+<path d="${fur} L170 200 L30 200 L30 124Z" fill="${col}"/>
+<path d="M46 76 Q100 18 154 76 Q128 60 100 62 Q72 60 46 76Z" fill="#2f2a6b"/>
+<path d="M146 70 Q160 56 160 44" stroke="#2f2a6b" stroke-width="8" fill="none"/><circle cx="160" cy="42" r="9" fill="#ffd34d"/>
+<circle cx="72" cy="110" r="26" fill="#fff" stroke="#2a1d12" stroke-width="2"/><circle cx="128" cy="110" r="26" fill="#fff" stroke="#2a1d12" stroke-width="2"/>
+<circle cx="76" cy="114" r="14" fill="#f2a93b"/><circle cx="132" cy="114" r="14" fill="#f2a93b"/>
+<circle cx="76" cy="114" r="7.5" fill="#141414"/><circle cx="132" cy="114" r="7.5" fill="#141414"/>
+<circle cx="80" cy="108" r="3.6" fill="#fff"/><circle cx="136" cy="108" r="3.6" fill="#fff"/>
+<rect class="lid" x="44" y="82" width="112" height="56" fill="${col}" style="transform-origin:100px 110px"/>
+<g class="mouth" style="transform-origin:100px 160px"><path d="M70 154 Q100 182 130 154 Q100 164 70 154Z" fill="#3a1238"/><path d="M93 159 L98 168 L103 160Z" fill="#fff"/></g>`}
+function round(col){return `<rect width="200" height="200" fill="#e8eef7"/>
+<path d="M36 130 Q36 60 100 60 Q164 60 164 130 L164 200 L36 200Z" fill="${col}"/>
+<circle cx="78" cy="118" r="12" fill="#fff"/><circle cx="122" cy="118" r="12" fill="#fff"/>
+<circle cx="80" cy="120" r="6.5" fill="#141414"/><circle cx="124" cy="120" r="6.5" fill="#141414"/>
+<rect class="lid" x="60" y="104" width="80" height="28" fill="${col}" style="transform-origin:100px 118px"/>
+<g class="mouth" style="transform-origin:100px 150px"><path d="M86 146 Q100 162 114 146 Q100 152 86 146Z" fill="#5a1e14"/></g>`}
+const face=c=>`<svg viewBox="0 0 200 200" aria-hidden="true">${({mochi,monster,round}[c.kind]||round)(okCol(c.color))}</svg>`;
+
+/* ---------- 畫面 ---------- */
+function drawList(){
+  $('list').innerHTML=S.chars.map((c,i)=>`<div class="item"><button class="call" data-call="${i}"><span class="av">${face(c)}</span><span><b></b><small>行動電話</small></span></button><button class="info" data-info="${i}" aria-label="編輯"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg></button></div>`).join('');
+  [...$('list').querySelectorAll('b')].forEach((b,i)=>b.textContent=S.chars[i].name);
+  showWarn();
+}
+function drawPick(){
+  $('pick').innerHTML=S.chars.map((c,i)=>`<button data-i="${i}" aria-pressed="${c.id===cur}"></button>`).join('');
+  [...$('pick').children].forEach((b,i)=>b.textContent=S.chars[i].name);
+}
+const allVoices=()=>{try{return window.speechSynthesis?speechSynthesis.getVoices():[]}catch(e){return[]}};
+const langName=l=>{l=(l||'').replace('_','-');return /^zh-TW/i.test(l)?'台灣中文':/^zh-HK/i.test(l)?'粵語':/^zh/i.test(l)?'中文':/^en/i.test(l)?'英文':/^ja/i.test(l)?'日文':l};
+function fillVoices(){
+  const sel=$('cSys'),c=C(),vs=allVoices().filter(v=>/^zh/i.test(v.lang)||v.voiceURI===c.sys);
+  const others=allVoices().filter(v=>!/^zh/i.test(v.lang)&&v.voiceURI!==c.sys);
+  sel.innerHTML='<option value="">自動（台灣中文）</option>';
+  const add=(v)=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=langName(v.lang)+'｜'+v.name;sel.append(o)};
+  vs.sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name)).forEach(add);
+  if(others.length){const g=document.createElement('optgroup');g.label='其他語言（可能念不出中文）';others.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=langName(v.lang)+'｜'+v.name;g.append(o)});sel.append(g)}
+  sel.value=c.sys||'';
+}
+if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',()=>{if($('sheet').classList.contains('show'))fillVoices()});
+function fillForm(){
+  const c=C();
+  $('cName').value=c.name;$('cPersona').value=c.persona||'';$('cMission').value=c.mission||'';$('cColor').value=okCol(c.color);
+  $('cKind').value=c.kind;$('cEngine').value=c.engine||'device';$('cAz').value=c.az||'zh-TW-HsiaoChenNeural';
+  $('cPitch').value=c.pitch;$('cRate').value=c.rate;$('pv').textContent=c.pitch;$('rv').textContent=c.rate;
+  $('kidName').value=S.kid;$('age').value=S.age;$('kidInfo').value=S.kidInfo||'';
+  $('wUrl').value=conn.url;$('wPass').value=conn.pass;
+  fillVoices();
+  $('sWrap').style.display=c.engine==='azure'?'none':'';$('aWrap').style.display=c.engine==='azure'?'':'none';
+  drawMem();
+}
+function openSheet(mode){
+  const show=(id,on)=>$(id).style.display=on?'':'none';
+  show('sayBox',mode==='say');show('connBox',mode==='all');show('pickWrap',mode==='all');
+  show('charBox',mode!=='say');show('kidBox',mode==='all');show('memBox',mode!=='say');
+  $('sTitle').textContent=mode==='say'?'家長插話':mode==='all'?'家長設定':'角色設定';
+  drawPick();fillForm();$('shade').classList.add('show');$('sheet').classList.add('show');
+  if(mode==='say')setTimeout(()=>$('parentSay').focus(),250);
+}
+function closeSheet(){$('shade').classList.remove('show');$('sheet').classList.remove('show');drawList();if(inCall){$('cname').textContent=C().name;$('big').innerHTML=face(C());$('callv').style.setProperty('--cc',okCol(C().color))}}
+function drawMem(){
+  const c=C(),L=$('memList'),notes=S.mem[c.id]||[];
+  $('memTitle').textContent=c.name+' 記得的事';
+  if(!notes.length){L.innerHTML='<div class="memEmpty">還沒有記憶，打一通電話後就會開始記。</div>';return}
+  L.innerHTML='';
+  notes.forEach((n,i)=>{const r=document.createElement('div');r.className='mem';
+    const sm=document.createElement('small');sm.textContent=n.d;const sp=document.createElement('span');sp.textContent=n.t;
+    const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','刪除這條');
+    b.onclick=()=>{const a=notes.slice();a.splice(i,1);S.mem[c.id]=a;persist();drawMem()};
+    r.append(sm,sp,b);L.append(r)});
+}
+
+/* ---------- 聲音 ---------- */
+function wav(fill,secs,rate=16000){
+  const n=Math.floor(secs*rate),b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,fill(i/rate)))*32767*.35,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+const ringEl=new Audio(wav(t=>{if(t>=1)return 0;const e=Math.min(1,t*40,(1-t)*40);return e*.5*(Math.sin(2*Math.PI*440*t)+Math.sin(2*Math.PI*480*t))},3));ringEl.loop=true;
+const pickEl=new Audio(wav(t=>(t<.08?Math.exp(-t*60)*Math.sin(2*Math.PI*1200*t):0)+(t>.12&&t<.2?Math.exp(-(t-.12)*60)*Math.sin(2*Math.PI*900*t):0),.25));
+const silent=wav(()=>0,.05);
+const voiceEl=new Audio();voiceEl.setAttribute('playsinline','');
+let voiceUnlocked=false;
+const play=el=>{try{el.currentTime=0;const p=el.play();if(p)p.catch(()=>{})}catch(e){}};
+function unlock(){
+  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  if(!voiceUnlocked){try{voiceEl.src=silent;const p=voiceEl.play();if(p)p.then(()=>{voiceUnlocked=true}).catch(()=>{})}catch(e){}}
+}
+function talking(on){$('big').classList.toggle('talk',on)}
+function hush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{voiceEl.pause()}catch(e){}talking(false)}
+function zhVoice(){const vs=allVoices();return vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))}
+function pickVoice(c){const vs=allVoices();return (c.sys&&vs.find(v=>v.voiceURI===c.sys))||zhVoice()}
+async function speak(text,my){
+  const c=C();hush();
+  if(c.engine==='azure'&&conn.url){
+    try{
+      const r=await api('/tts',{method:'POST',body:JSON.stringify({text,voice:c.az,pitch:(c.pitch-1)*50,rate:(c.rate-1)*100})});
+      if(!r.ok)throw 0;
+      const blob=await r.blob();
+      if(my!==undefined&&my!==epoch)return;
+      const url=URL.createObjectURL(blob);
+      return await new Promise(res=>{
+        voiceEl.onplay=()=>talking(true);
+        voiceEl.onended=voiceEl.onpause=voiceEl.onerror=()=>{talking(false);URL.revokeObjectURL(url);res()};
+        voiceEl.src=url;const p=voiceEl.play();if(p)p.catch(()=>{talking(false);res()});
+      });
+    }catch(e){/* 失敗就改用手機聲音 */}
+  }
+  if(!window.speechSynthesis)return;
+  if(my!==undefined&&my!==epoch)return;
+  const u=new SpeechSynthesisUtterance(text),v=pickVoice(c);
+  if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.pitch=+c.pitch;u.rate=+c.rate;
+  return new Promise(r=>{u.onstart=()=>talking(true);u.onend=u.onerror=()=>{talking(false);r()};speechSynthesis.speak(u)});
+}
+
+/* ---------- AI ---------- */
+function systemPrompt(){
+  const c=C(),notes=S.mem[c.id]||[];
+  return `你正在扮演一個角色，正在跟一個小孩講電話。孩子是用對講機的方式講話：按住按鈕說，放開換你說。
+角色名字：${c.name}
+角色個性、背景與說話方式：${c.persona||'溫柔、有耐心'}
+孩子的名字：${S.kid}（可以叫他的名字，但不用每句都叫）
+孩子年紀：約 ${S.age} 歲
+${(S.kidInfo||'').trim()?`家長提供的孩子資料：${S.kidInfo.trim()}\n`:''}${notes.length?`你之前跟孩子講電話時記得的事（日期是通話那天，今天是 ${today()}）：\n${notes.map(n=>'- '+n.d+'：'+n.t).join('\n')}\n用法：像老朋友一樣自然提起，一次最多提一件；清單裡沒有的事不要假裝記得。\n`:''}${c.mission?`家長希望你在通話中自然傳達的事：${c.mission}
+做法：不要一次說教。先回應孩子說的話，再用角色自己的經驗、小故事或提問慢慢帶到這件事；孩子換話題就先陪他聊，之後再找機會帶回來。`:'沒有特定要傳達的事，就好好陪孩子聊天。'}
+規則：
+- 只用繁體中文、台灣日常用語，像講電話一樣，一次說 1 到 3 個短句，用這個年紀聽得懂的詞。
+- 不要用表情符號、括號動作、項目符號或任何格式符號。
+- 溫暖、正向、有耐心；常常用一個簡單的問題讓孩子繼續說。
+- 孩子的話是語音辨識出來的，可能有錯字或聽不清楚；猜不出意思就溫柔地請他再說一次。
+- 一直保持角色的口吻，可以講角色自己的小故事。
+- 不要說可怕、恐怖的話嚇孩子；就算是怪獸角色，也要讓孩子覺得溫柔、好玩。
+- 孩子提到受傷、身體不舒服、害怕或危險時，溫柔地請他馬上去找爸爸媽媽。
+- 不要答應現實生活中的事，例如買東西、帶他出去玩。
+只輸出${c.name}要說的話。`;
+}
+function buildMessages(){
+  const out=[{role:'user',content:'（電話接通了，是孩子打來的。請先「喂～」打招呼、叫他的名字，再自然開啟話題。）'}];
+  for(const m of hist){
+    const role=m.who==='kid'?'user':'assistant';
+    const last=out[out.length-1];
+    if(last.role===role)last.content+='\n'+m.text;else out.push({role,content:m.text});
+  }
+  return out;
+}
+const demo=()=>!conn.url||!conn.pass;
+async function ask(){
+  if(demo()){
+    await new Promise(r=>setTimeout(r,500));
+    const k=[...hist].reverse().find(m=>m.who==='kid');
+    return k?`我聽到你說：「${k.text}」。再按住白色按鈕說一次看看！`:`喂～${S.kid}，我是${C().name}！現在是試玩模式，你按住白色按鈕跟我說話，說完放開。`;
+  }
+  const d=await apiJSON('/chat',{method:'POST',body:JSON.stringify({system:systemPrompt(),messages:buildMessages(),max_tokens:300})});
+  return (d.text||'').trim();
+}
+async function reply(){
+  const my=++epoch;$('cap').textContent='…';
+  try{
+    const text=await ask();
+    if(my!==epoch||!inCall)return;
+    if(!text)throw new Error('empty');
+    hist.push({who:'char',text});lastReply=text;$('cap').textContent=text;
+    await speak(text,my);
+  }catch(e){
+    if(my!==epoch||!inCall)return;
+    if(e&&e.status===429){const t='我今天要去睡覺了，明天再打給我好不好？掰掰～';$('cap').textContent=t;speak(t,my);return}
+    $('cap').textContent='喂？訊號不太好，再說一次好嗎？';
+  }
+}
+function kidSays(text){text=text.trim();if(!text||!inCall)return;$('heard').textContent='你說：'+text;hist.push({who:'kid',text});reply()}
+
+async function summarize(c,talk){
+  if(demo())return;
+  const old=S.mem[c.id]||[];
+  const t=talk.map(m=>(m.who==='kid'?'孩子：':c.name+'：')+m.text).join('\n');
+  const q=`下面是角色「${c.name}」和約 ${S.age} 歲的孩子 ${S.kid} 的一通電話，以及這個角色之前記得的事。請更新這個角色的記憶清單。
+規則：
+- 只記孩子說過、或通話中確定發生的事：孩子的喜好、近況、心情、做到或答應的事、聊到的話題、角色答應下次要做或要說的事。
+- 不要記角色自己的一般台詞，不要推測，不要記角色個性。孩子的話是語音辨識的，明顯辨識錯誤的不要記。
+- 每條一句話，20 字以內，繁體中文。新記憶的日期用今天 ${today()}，舊的保留原日期。
+- 保留重要的舊記憶，重複或相關的合併成一條，總數最多 20 條；太舊又不重要的刪掉。
+- 只輸出 JSON 陣列，例如 [{"d":"12/7","t":"說最喜歡吃香蕉"}]，不要任何其他文字。
+舊記憶：${JSON.stringify(old)}
+這通電話：
+${t}`;
+  try{
+    const d=await apiJSON('/chat',{method:'POST',body:JSON.stringify({system:'你是細心的記錄員，只輸出 JSON。',messages:[{role:'user',content:q}],max_tokens:800})});
+    const m=(d.text||'').match(/\[[\s\S]*\]/);if(!m)return;
+    const arr=JSON.parse(m[0]).filter(n=>n&&typeof n.t==='string').map(n=>({d:String(n.d||today()).slice(0,8),t:n.t.slice(0,60)})).slice(0,20);
+    S.mem[c.id]=arr;persist();
+    if($('sheet').classList.contains('show')&&cur===c.id)drawMem();
+  }catch(e){}
+}
+
+/* ---------- 通話 ---------- */
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+async function startCall(i){
+  cur=S.chars[i].id;hist=[];lastReply='';inCall=true;connecting=true;
+  const c=C();
+  $('callv').style.setProperty('--cc',okCol(c.color));
+  $('cname').textContent=c.name;$('big').innerHTML=face(c);$('cap').textContent='';$('heard').textContent='';$('cstat').textContent='撥號中…';
+  $('kb').classList.remove('show');$('kbBtn').classList.remove('on');$('ptt').disabled=true;
+  $('callv').classList.add('show','ringing');
+  unlock();play(ringEl);
+  const my=++epoch;
+  const wait=new Promise(r=>setTimeout(r,4300));
+  let text='',err=null;
+  try{[text]=await Promise.all([ask(),wait])}catch(e){err=e;await wait}
+  ringEl.pause();
+  if(!inCall||my!==epoch)return;
+  $('callv').classList.remove('ringing');
+  if(err||!text){connecting=false;$('cstat').textContent=err&&err.status===429?'對方已經睡覺了':'無法接通';$('cap').textContent=err?err.message:'等一下再打打看。';return}
+  play(pickEl);await new Promise(r=>setTimeout(r,350));
+  if(!inCall||my!==epoch)return;
+  connecting=false;$('ptt').disabled=false;
+  t0=Date.now();$('cstat').textContent='00:00';timer=setInterval(()=>$('cstat').textContent=fmt(Math.floor((Date.now()-t0)/1000)),1000);
+  hist.push({who:'char',text});lastReply=text;$('cap').textContent=text;
+  await speak(text,my);
+}
+function hang(){
+  if(inCall&&hist.some(m=>m.who==='kid'))summarize(C(),hist.slice());
+  inCall=false;connecting=false;epoch++;ringEl.pause();hush();clearInterval(timer);pttCancel();
+  $('cstat').textContent='通話結束';$('callv').classList.remove('ringing');
+  setTimeout(()=>{if(!inCall)$('callv').classList.remove('show')},900);
+}
+
+/* ---------- 對講機按鈕 ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,holding=false,acc='',curFinal='',curInterim='',sendT=null;
+function newRec(){
+  const r=new SR();r.lang='zh-TW';r.interimResults=true;r.continuous=true;
+  r.onresult=ev=>{let f='',it='';for(let i=0;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal)f+=x[0].transcript;else it+=x[0].transcript}curFinal=f;curInterim=it;$('heard').textContent=(acc+f+it)||'我在聽…'};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){$('heard').textContent='請允許麥克風和語音辨識（設定 → Safari）';holding=false;$('ptt').classList.remove('on')}};
+  r.onend=()=>{
+    acc+=curFinal+curInterim;curFinal='';curInterim='';
+    if(holding){try{rec=newRec();rec.start()}catch(e){rec=null}return}
+    rec=null;finish();
+  };
+  return r;
+}
+function finish(){
+  clearTimeout(sendT);
+  const t=acc.trim();acc='';
+  if(t)kidSays(t);else if(inCall)$('heard').textContent='沒聽到，再按住說一次';
+}
+function pttDown(e){
+  e.preventDefault();
+  if(!inCall||connecting||holding)return;
+  if(e.pointerId!==undefined&&e.pointerType!=='touch'){try{$('ptt').setPointerCapture(e.pointerId)}catch(x){}}
+  holding=true;epoch++;hush();unlock();
+  $('ptt').classList.add('on');$('pttL').textContent='放開換他說';$('heard').textContent='我在聽…';
+  if(!SR){$('heard').textContent='這個瀏覽器不能語音辨識，請用打字';$('kb').classList.add('show');return}
+  acc='';curFinal='';curInterim='';
+  try{rec=newRec();rec.start()}catch(x){rec=null}
+}
+function pttUp(){
+  if(!holding)return;
+  holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話';
+  if(!SR)return;
+  if(rec){try{rec.stop()}catch(x){}sendT=setTimeout(()=>{if(rec){try{rec.abort()}catch(x){}rec=null;acc+=curFinal+curInterim;curFinal='';curInterim='';finish()}},2500)}
+  else finish();
+}
+function pttCancel(){holding=false;$('ptt').classList.remove('on');$('pttL').textContent='按住說話';clearTimeout(sendT);if(rec){try{rec.abort()}catch(x){}rec=null}acc='';}
+// iPhone 用 touch 事件（Safari 只把它算成「使用者操作」，才能啟動語音辨識），滑鼠用 pointer 事件
+$('ptt').addEventListener('touchstart',pttDown,{passive:false});
+$('ptt').addEventListener('touchend',e=>{e.preventDefault();pttUp()},{passive:false});
+$('ptt').addEventListener('touchcancel',pttUp);
+$('ptt').addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')pttDown(e)});
+$('ptt').addEventListener('pointerup',e=>{if(e.pointerType!=='touch')pttUp()});
+$('ptt').addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')pttUp()});
+$('ptt').addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&inCall&&!e.repeat&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')pttDown(e)});
+document.addEventListener('keyup',e=>{if(e.code==='Space')pttUp()});
+
+/* ---------- 事件 ---------- */
+$('list').addEventListener('click',e=>{const a=e.target.closest('[data-call]'),b=e.target.closest('[data-info]');
+  if(a)startCall(+a.dataset.call);
+  if(b){cur=S.chars[+b.dataset.info].id;openSheet('one')}});
+$('editAll').addEventListener('click',()=>openSheet('all'));
+$('addChar').addEventListener('click',()=>{const c={id:'c'+Date.now(),name:'新朋友',kind:'round',color:'#4c8fe0',persona:'',mission:'',engine:'device',sys:'',az:'zh-TW-HsiaoChenNeural',pitch:1.2,rate:1};
+  S.chars.push(c);cur=c.id;persist();drawList();openSheet('one');$('cName').focus()});
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=S.chars[+b.dataset.i].id;drawPick();fillForm()});
+$('done').addEventListener('click',closeSheet);$('shade').addEventListener('click',closeSheet);
+$('hang').addEventListener('click',hang);
+$('again').addEventListener('click',()=>{if(lastReply){epoch++;speak(lastReply,epoch)}});
+$('parentBtn').addEventListener('click',()=>openSheet('say'));
+$('setBtn').addEventListener('click',()=>openSheet('one'));
+$('kbBtn').addEventListener('click',()=>{const on=!$('kb').classList.contains('show');$('kb').classList.toggle('show',on);$('kbBtn').classList.toggle('on',on);if(on)$('kidText').focus()});
+$('kb').addEventListener('submit',e=>{e.preventDefault();const v=$('kidText').value;$('kidText').value='';epoch++;hush();kidSays(v)});
+$('sayGo').addEventListener('click',()=>{const t=$('parentSay').value.trim();if(!t)return;$('parentSay').value='';closeSheet();
+  epoch++;if(inCall){hist.push({who:'char',text:t});lastReply=t;$('cap').textContent=t}speak(t,epoch)});
+$('parentSay').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('sayGo').click()}});
+function bind(id,key,num){$(id).addEventListener('input',()=>{const c=C();c[key]=num?+$(id).value:$(id).value;persist();
+  if(key==='name')drawPick();if(['engine','pitch','rate'].includes(key)){$('pv').textContent=c.pitch;$('rv').textContent=c.rate;$('sWrap').style.display=c.engine==='azure'?'none':'';$('aWrap').style.display=c.engine==='azure'?'':'none'}})}
+bind('cName','name');bind('cPersona','persona');bind('cMission','mission');bind('cColor','color');bind('cKind','kind');
+bind('cEngine','engine');bind('cSys','sys');bind('cAz','az');bind('cPitch','pitch',1);bind('cRate','rate',1);
+$('cSys').addEventListener('change',()=>$('test').click());$('cAz').addEventListener('change',()=>$('test').click());
+$('kidName').addEventListener('input',()=>{S.kid=$('kidName').value.trim()||'Benjamin';persist()});
+$('age').addEventListener('input',()=>{S.age=+$('age').value||3;persist()});
+$('kidInfo').addEventListener('input',()=>{S.kidInfo=$('kidInfo').value;persist()});
+$('wUrl').addEventListener('input',()=>{conn.url=$('wUrl').value.trim();save('yp_conn',conn);showWarn()});
+$('wPass').addEventListener('input',()=>{conn.pass=$('wPass').value;save('yp_conn',conn);showWarn()});
+$('testConn').addEventListener('click',async()=>{
+  const st=$('connStatus');st.className='status';st.textContent='測試中…';
+  try{
+    const d=await apiJSON('/ping');
+    st.className='status ok';
+    st.textContent=`連線成功。Claude：${d.claude?'有':'沒設定金鑰'}｜雲端記憶：${d.kv?'有':'沒綁定（只存在這支手機）'}｜Azure 聲音：${d.azure?'有':'沒設定'}｜今日用量：${d.usage?d.usage.used+' / '+d.usage.limit+' 次':'沒有上限（要綁定雲端記憶才有）'}`;
+    pullState();
+  }catch(e){st.className='status bad';st.textContent='連不上：'+e.message}
+});
+$('test').addEventListener('click',()=>{unlock();epoch++;speak(S.kid+'，喂～我是'+C().name+'，很高興跟你講電話！',epoch)});
+$('delChar').addEventListener('click',()=>{const b=$('delChar');if(S.chars.length<2){b.textContent='至少要留一個角色';return}
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='再按一次確定刪除';setTimeout(()=>{b.dataset.sure='';b.textContent='刪除這個角色'},3000);return}
+  delete S.mem[cur];S.chars=S.chars.filter(c=>c.id!==cur);cur=S.chars[0].id;persist();b.dataset.sure='';b.textContent='刪除這個角色';
+  if(inCall)hang();closeSheet()});
+
+drawList();
+if(conn.url&&conn.pass)pullState();
+}
+</script>
+</body>
+</html>
