@@ -428,9 +428,9 @@ function sayOnce(text,c){
 
 /* ---------- AI ---------- */
 const LEN={
-  short:{rule:'每次只說一句短短的話，再加一個簡單的問題，加起來大約 15 個字，不要超過 20 個字。',tokens:120},
-  mid:{rule:'每次最多說 2 個短句，加起來不超過 25 個字，只問一個問題。',tokens:160},
-  long:{rule:'每次最多說 3 個短句，加起來不超過 40 個字。講故事也要分成好幾次，一次講一小段，再問孩子要不要聽下去。',tokens:220}
+  short:{rule:'每次只說一句短短的話，再加一個簡單的問題，加起來大約 15 個字，不要超過 20 個字。',tokens:300},
+  mid:{rule:'每次最多說 2 個短句，加起來不超過 25 個字，只問一個問題。',tokens:350},
+  long:{rule:'每次最多說 3 個短句，加起來不超過 40 個字。講故事也要分成好幾次，一次講一小段，再問孩子要不要聽下去。',tokens:450}
 };
 const lenOf=()=>LEN[S.len]||LEN.short;
 function systemPrompt(){
@@ -467,6 +467,15 @@ function buildMessages(){
 }
 const demo=()=>!conn.url||!conn.pass;
 async function ask(){
+  if(!demo()){
+    const body=t=>JSON.stringify({system:systemPrompt(),messages:buildMessages(),max_tokens:t});
+    let d=await apiJSON('/chat',{method:'POST',body:body(lenOf().tokens)});
+    let text=(d.text||'').trim();
+    // 偶爾 AI 回空白：用比較大的上限再試一次
+    if(!text){d=await apiJSON('/chat',{method:'POST',body:body(800)});text=(d.text||'').trim()}
+    if(!text)throw new Error('AI 沒有回覆內容，請再打一次。如果一直這樣，請截圖告訴我');
+    return text;
+  }
   if(demo()){
     await new Promise(r=>setTimeout(r,500));
     const k=[...hist].reverse().find(m=>m.who==='kid');
